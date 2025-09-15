@@ -1,0 +1,53 @@
+import socket
+import time
+import signal
+import sys
+
+def signal_handler(sig, frame):# Обработчик сигнала прерывания
+    print('Interrupt received, shutting down...')
+    sys.exit(0)
+
+signal.signal(signal.SIGINT, signal_handler)
+def writeToLog(logMessage, client_address=None, action=None):#запись действий в лог-файл
+    with open("server_log.txt", "a") as logFile:
+        current_time = time.ctime()
+        logFile.write(f"Time: {current_time}\n")
+        if client_address:
+            logFile.write(f"Client Address: {client_address}\n")
+        if action:
+            logFile.write(f"Action: {action}\n")
+        logFile.write(f"{logMessage}\n\n")
+def reverseStringAndAddName(input_string, student_name):#инвертирования строки и добавления имени студента
+    return f"{input_string[::-1]}. Server developed by {student_name}"
+
+def main():
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as server_socket:
+        server_address = '127.0.0.1'
+        server_port = 12345
+        server_socket.bind((server_address, server_port))
+        server_socket.listen(1)
+        writeToLog("Server started")
+        print("Server started")
+
+        print(f"Server is listening on {server_address}:{server_port}")
+        while True:
+            client_socket, client_address = server_socket.accept()
+            with client_socket:
+                print("Connection from:", client_address)
+                writeToLog("Connection established", client_address, "Connection")
+                time.sleep(3)
+                data = str(client_socket.recv(1024))[2:-1]
+                print("Received data:", data)
+                writeToLog(f"Received data: {data}", client_address, "Data Received")
+                reversed_message = reverseStringAndAddName(data, "Tishcheno Arina")
+                client_socket.send(reversed_message.encode())
+                writeToLog(f"Sent data: {reversed_message}", client_address, "Data Sent")
+                print(f"Sent data: {reversed_message}")
+                time.sleep(3)
+                client_socket.close()
+                writeToLog("Client disconnected", client_address, "Disconnection")
+                print("Client disconnected")
+
+
+if __name__ == "__main__":
+    main()
